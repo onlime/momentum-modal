@@ -19,10 +19,6 @@ jobs:
     strategy:
       matrix:
         include:
-          - laravel: 9
-            php: "8.0"
-          - laravel: 10
-            php: "8.2"
           - laravel: 11
             php: "8.3"
           - laravel: 12
@@ -30,10 +26,18 @@ jobs:
           - laravel: 12
             php: "8.4"
             inertia: 3
+          - laravel: 13
+            php: "8.4"
+          - laravel: 13
+            php: "8.4"
+            inertia: 3
+          - laravel: 13
+            php: "8.5"
+            inertia: 3
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
@@ -59,10 +63,6 @@ jobs:
     strategy:
       matrix:
         include:
-          - laravel: 9
-            php: "8.0"
-          - laravel: 10
-            php: "8.2"
           - laravel: 11
             php: "8.3"
           - laravel: 12
@@ -70,9 +70,17 @@ jobs:
           - laravel: 12
             php: "8.4"
             inertia: 3
+          - laravel: 13
+            php: "8.4"
+          - laravel: 13
+            php: "8.4"
+            inertia: 3
+          - laravel: 13
+            php: "8.5"
+            inertia: 3
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
