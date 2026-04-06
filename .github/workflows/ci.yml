@@ -27,6 +27,9 @@ jobs:
             php: "8.3"
           - laravel: 12
             php: "8.4"
+          - laravel: 12
+            php: "8.4"
+            inertia: 3
 
     steps:
       - name: Checkout code
@@ -40,7 +43,11 @@ jobs:
           coverage: none
 
       - name: Install composer dependencies
-        run: composer require "illuminate/support:^${{ matrix.laravel }}"
+        run: |
+          composer require "illuminate/support:^${{ matrix.laravel }}"
+          if [ "${{ matrix.inertia }}" = "3" ]; then
+            composer require "inertiajs/inertia-laravel:^3.0" --dev
+          fi
 
       - name: Run tests
         run: vendor/bin/pest
@@ -60,6 +67,9 @@ jobs:
             php: "8.3"
           - laravel: 12
             php: "8.4"
+          - laravel: 12
+            php: "8.4"
+            inertia: 3
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -72,7 +82,11 @@ jobs:
           coverage: none
 
       - name: Install composer dependencies
-        run: composer install
+        run: |
+          composer install
+          if [ "${{ matrix.inertia }}" = "3" ]; then
+            composer require "inertiajs/inertia-laravel:^3.0" --dev
+          fi
 
       - name: Run phpstan
         run: vendor/bin/phpstan analyse
