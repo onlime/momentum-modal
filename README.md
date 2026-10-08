@@ -202,14 +202,7 @@ Which page is rendered behind a modal is not only up to the controller. On an In
 
 As the client has a say in it, the base request is sent through the middleware of its own route before the page is rendered. A user who may not open a page directly does not get it as a base page either: a middleware that aborts or redirects decides the response of the modal request.
 
-The middleware of the base route runs in addition to the middleware of the modal route, so most of it runs twice. `EncryptCookies` and `StartSession` (and their subclasses) are left out, as they are not safe to repeat within one request. Exclude further middleware in a service provider:
-
-```php
-use Illuminate\Routing\Middleware\ThrottleRequests;
-use Momentum\Modal\Modal;
-
-Modal::withoutBaseMiddleware(ThrottleRequests::class);
-```
+The middleware of the base route runs in addition to the middleware of the modal route, so most of it runs twice per modal request. `EncryptCookies` and `StartSession` (and their subclasses) are left out, as they are not safe to repeat within one request: the cookies are decrypted and the session is started by then.
 
 While the base page is rendered, the base request is the current request of the application. A service that keeps state of the current request (e.g. a scoped binding built from it) should be reset when the request is swapped:
 

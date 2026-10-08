@@ -21,13 +21,12 @@ use Momentum\Modal\Support\ModalHeader;
 class Modal implements Responsable
 {
     /**
-     * Middleware of the base route that is not run again for the base page. It already ran for the
-     * modal request, and is not safe to repeat within the same HTTP request: the cookies are
-     * decrypted and the session is started by then.
+     * Middleware that already ran for the modal request and is not safe to repeat for the base page
+     * within the same HTTP request: the cookies are decrypted and the session is started by then.
      *
      * @var array<int, class-string>
      */
-    protected static array $withoutBaseMiddleware = [
+    protected const NOT_REPEATABLE = [
         EncryptCookies::class,
         StartSession::class,
     ];
@@ -57,19 +56,6 @@ class Modal implements Responsable
         $this->baseURL = $url;
 
         return $this;
-    }
-
-    /**
-     * Exclude further middleware (or subclasses of it) from being run again for the base page.
-     *
-     * @param  class-string|array<int, class-string>  $middleware
-     */
-    public static function withoutBaseMiddleware(string|array $middleware): void
-    {
-        static::$withoutBaseMiddleware = array_values(array_unique([
-            ...static::$withoutBaseMiddleware,
-            ...(array) $middleware,
-        ]));
     }
 
     public function with(array $props): static
@@ -122,76 +108,55 @@ class Modal implements Responsable
 
     protected function handleRoute(Request $request, Route $route): mixed
     {
-        // The base page comes from a URL the client has a say in (see redirectURL()), so it must
-        // only be rendered for someone who could also open it directly.
-        $response = $this->passThroughBaseMiddleware($request, $route);
-
-        return $response ?? $route->run();
-    }
-
-    /**
-     * Send the base request through the middleware of its own route: authentication, authorization
-     * and whatever else guards the page. The route model bindings are substituted on the way.
-     *
-     * Returns the response of a middleware that did not let the request pass (e.g. a redirect), or
-     * null if the base page may be rendered. A middleware that aborts simply throws.
-     */
-    protected function passThroughBaseMiddleware(Request $request, Route $route): mixed
-    {
+        // The base page comes from a URL the client has a say in (see redirectURL()), so it is only
+        // rendered for someone who could also open it directly: the base request is sent through
+        // the middleware of its route first. The route itself is not run at the end of this
+        // pipeline, as its result (an Inertia response) is converted later and with the modal
+        // request, while a middleware needs a finished HTTP response to return. So the pipeline ends
+        // in an empty placeholder response, and $passed tells whether it got there.
         $passed = false;
 
         $response = (new Pipeline(app()))
             ->send($request)
             ->through($this->baseMiddleware($route))
-            ->then(function () use (&$passed) {
+            ->then(function () use (&$passed): Response {
                 $passed = true;
 
-                // Just a placeholder for the middleware to return, the route is run afterwards.
-                // Deliberately not a 200, which Inertia's middleware treats as an empty response.
+                // What each middleware gets back from $next() in place of the page, as it expects a
+                // response there. Not a 200, which Inertia's middleware would treat as an empty response.
                 return new Response('', Response::HTTP_NO_CONTENT);
             });
 
-        return $passed ? null : $response;
+        // - Passed: every middleware let the request through, so $response is only the placeholder
+        //   and is dropped. The base page is rendered as before.
+        // - Not passed: a middleware answered by itself (e.g. with a redirect), and $response is
+        //   that answer. A middleware that denies access has thrown and never gets here.
+        return $passed ? $route->run() : $response;
     }
 
     /**
+     * The middleware the base request has to pass: everything the router itself would run for the
+     * base route (groups resolved, in priority order), minus NOT_REPEATABLE.
+     *
+     * An exclusion list on purpose: whatever guards a route, now or in the future, is run for the
+     * base page without having to be listed here.
+     *
      * @return array<int, mixed>
      */
     protected function baseMiddleware(Route $route): array
     {
-        /** @var Router */
-        $router = app('router');
-
-        $middleware = array_values(array_filter(
-            $router->gatherRouteMiddleware($route),
-            fn (mixed $middleware) => ! $this->isExcludedBaseMiddleware($middleware)
-        ));
-
-        // The bindings have always been substituted for the base route, whatever its middleware.
-        foreach ($middleware as $name) {
-            if (is_string($name) && is_a(Str::before($name, ':'), SubstituteBindings::class, true)) {
-                return $middleware;
-            }
-        }
-
-        return [...$middleware, SubstituteBindings::class];
-    }
-
-    protected function isExcludedBaseMiddleware(mixed $middleware): bool
-    {
-        if (! is_string($middleware)) {
-            return false;
-        }
-
-        $class = Str::before($middleware, ':');
-
-        foreach (static::$withoutBaseMiddleware as $excluded) {
-            if (is_a($class, $excluded, true)) {
-                return true;
-            }
-        }
-
-        return false;
+        return collect(app(Router::class)->gatherRouteMiddleware($route))
+            // Each one is a "Class" or "Class:parameters" string (e.g. "...\Authenticate:web"), or a closure
+            ->reject(fn (mixed $middleware): bool => is_string($middleware) && collect(static::NOT_REPEATABLE)->contains(
+                // is_a() instead of ===, so that a subclass of EncryptCookies/StartSession counts as well
+                fn (string $class): bool => is_a(Str::before($middleware, ':'), $class, true)
+            ))
+            // The bindings of the base route have always been substituted, also for a route without
+            // this middleware: add it at the end, which only stays if it is not in the list already
+            ->push(SubstituteBindings::class)
+            ->uniqueStrict()
+            ->values()
+            ->all();
     }
 
     protected function component(): array
