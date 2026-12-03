@@ -4,6 +4,8 @@ env:
   COMPOSE_INTERACTIVE_NO_CLI: 1
   PHP_CS_FIXER_IGNORE_ENV: 1
   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  # Composer refuses every Laravel 11 release by now, as each one has a security advisory
+  COMPOSER_NO_SECURITY_BLOCKING: 1
 
 on:
   push:
@@ -13,21 +15,25 @@ on:
 
 jobs:
   pest:
-    name: Pest (P${{ matrix.php }} - L${{ matrix.laravel }})
+    name: Pest (P${{ matrix.php }} - L${{ matrix.laravel }} - I${{ matrix.inertia }})
 
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         include:
           - laravel: 11
             php: "8.3"
+            inertia: 2
           - laravel: 12
             php: "8.4"
+            inertia: 2
           - laravel: 12
             php: "8.4"
             inertia: 3
           - laravel: 13
             php: "8.4"
+            inertia: 2
           - laravel: 13
             php: "8.4"
             inertia: 3
@@ -47,31 +53,31 @@ jobs:
           coverage: none
 
       - name: Install composer dependencies
-        run: |
-          composer require "illuminate/support:^${{ matrix.laravel }}"
-          if [ "${{ matrix.inertia }}" = "3" ]; then
-            composer require "inertiajs/inertia-laravel:^3.0" --dev
-          fi
+        run: composer require "illuminate/support:^${{ matrix.laravel }}" "inertiajs/inertia-laravel:^${{ matrix.inertia }}" --with-all-dependencies
 
       - name: Run tests
-        run: vendor/bin/pest
+        run: vendor/bin/pest --no-coverage
 
   phpstan:
-    name: Static analysis (PHPStan) – (${{ matrix.php }} - L${{ matrix.laravel }})
+    name: Static analysis (PHPStan) – (${{ matrix.php }} - L${{ matrix.laravel }} - I${{ matrix.inertia }})
 
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         include:
           - laravel: 11
             php: "8.3"
+            inertia: 2
           - laravel: 12
             php: "8.4"
+            inertia: 2
           - laravel: 12
             php: "8.4"
             inertia: 3
           - laravel: 13
             php: "8.4"
+            inertia: 2
           - laravel: 13
             php: "8.4"
             inertia: 3
@@ -90,11 +96,7 @@ jobs:
           coverage: none
 
       - name: Install composer dependencies
-        run: |
-          composer install
-          if [ "${{ matrix.inertia }}" = "3" ]; then
-            composer require "inertiajs/inertia-laravel:^3.0" --dev
-          fi
+        run: composer require "illuminate/support:^${{ matrix.laravel }}" "inertiajs/inertia-laravel:^${{ matrix.inertia }}" --with-all-dependencies
 
       - name: Run phpstan
         run: vendor/bin/phpstan analyse

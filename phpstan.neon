@@ -1,5 +1,5 @@
 includes:
-    - ./vendor/nunomaduro/larastan/extension.neon
+    - ./vendor/larastan/larastan/extension.neon
 
 parameters:
     paths:
@@ -11,6 +11,9 @@ parameters:
         - Illuminate\Routing\Route
 
     ignoreErrors:
+        # PHPStan 2 removed checkMissingIterableValueType and checkGenericClassInNonGenericObjectType
+        - identifier: missingType.iterableValue
+        - identifier: missingType.generics
         # -
         #     message: '#Offset (.*?) does not exist on array\|null#'
         #     paths:
@@ -20,6 +23,3 @@ parameters:
         #    paths:
         #        - tests/*
         # - '#should return \$this#'
-
-    checkMissingIterableValueType: false
-    checkGenericClassInNonGenericObjectType: false

@@ -27,10 +27,10 @@
   },
   "require-dev": {
     "orchestra/testbench": "^9.0|^10.0|^11.0",
-    "nunomaduro/larastan": "^2.0",
-    "pestphp/pest": "^2.34|^3.7",
-    "pestphp/pest-plugin-laravel": "^2.3|^3.1",
-    "laravel/pint": "^1.13"
+    "pestphp/pest": "^3.7|^4.0",
+    "pestphp/pest-plugin-laravel": "^3.1|^4.0",
+    "laravel/pint": "^1.13",
+    "larastan/larastan": "^3.0"
 },
   "extra": {
     "laravel": {

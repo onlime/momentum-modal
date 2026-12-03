@@ -67,12 +67,10 @@ class Modal implements Responsable
 
     public function render(): mixed
     {
-        /** @phpstan-ignore-next-line */
         inertia()->share(['modal' => $this->component()]);
 
         // render background component on first visit
         if (request()->header(Header::INERTIA) && request()->header(Header::PARTIAL_COMPONENT)) {
-            /** @phpstan-ignore-next-line */
             return inertia()->render(request()->header(Header::PARTIAL_COMPONENT));
         }
 

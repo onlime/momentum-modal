@@ -36,7 +36,6 @@ class ModalServiceProvider extends ServiceProvider
         });
 
         Response::macro('stackable', function () {
-            /** @phpstan-ignore-next-line */
             return new Modal($this->component, $this->props);
         });
     }
