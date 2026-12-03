@@ -11,6 +11,7 @@ class CountingStartSession extends StartSession
 {
     public static int $runs = 0;
 
+    #[\Override]
     public function handle($request, Closure $next)
     {
         static::$runs++;
