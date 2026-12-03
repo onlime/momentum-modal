@@ -26,7 +26,7 @@ class Modal implements Responsable
      *
      * @var array<int, class-string>
      */
-    protected const NOT_REPEATABLE = [
+    protected const array NOT_REPEATABLE = [
         EncryptCookies::class,
         StartSession::class,
     ];
@@ -145,9 +145,10 @@ class Modal implements Responsable
     {
         return collect(app(Router::class)->gatherRouteMiddleware($route))
             // Each one is a "Class" or "Class:parameters" string (e.g. "...\Authenticate:web"), or a closure
-            ->reject(fn (mixed $middleware): bool => is_string($middleware) && collect(static::NOT_REPEATABLE)->contains(
+            ->reject(fn (mixed $middleware): bool => is_string($middleware) && array_any(
+                static::NOT_REPEATABLE,
                 // is_a() instead of ===, so that a subclass of EncryptCookies/StartSession counts as well
-                fn (string $class): bool => is_a(Str::before($middleware, ':'), $class, true)
+                fn (string $class): bool => is_a(Str::before($middleware, ':'), $class, true),
             ))
             // The bindings of the base route have always been substituted, also for a route without
             // this middleware: add it at the end, which only stays if it is not in the list already

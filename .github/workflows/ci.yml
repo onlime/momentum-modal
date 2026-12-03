@@ -4,8 +4,6 @@ env:
   COMPOSE_INTERACTIVE_NO_CLI: 1
   PHP_CS_FIXER_IGNORE_ENV: 1
   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-  # Composer refuses every Laravel 11 release by now, as each one has a security advisory
-  COMPOSER_NO_SECURITY_BLOCKING: 1
 
 on:
   push:
@@ -22,7 +20,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - laravel: 11
+          - laravel: 12
             php: "8.3"
             inertia: 2
           - laravel: 12
@@ -39,6 +37,9 @@ jobs:
             inertia: 3
           - laravel: 13
             php: "8.5"
+            inertia: 3
+          - laravel: 13
+            php: "8.6"
             inertia: 3
 
     steps:
@@ -66,7 +67,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - laravel: 11
+          - laravel: 12
             php: "8.3"
             inertia: 2
           - laravel: 12
@@ -83,6 +84,9 @@ jobs:
             inertia: 3
           - laravel: 13
             php: "8.5"
+            inertia: 3
+          - laravel: 13
+            php: "8.6"
             inertia: 3
     steps:
       - name: Checkout code

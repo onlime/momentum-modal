@@ -11,6 +11,7 @@ class CountingEncryptCookies extends EncryptCookies
 {
     public static int $runs = 0;
 
+    #[\Override]
     public function handle($request, Closure $next)
     {
         static::$runs++;

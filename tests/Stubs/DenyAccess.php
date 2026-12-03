@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 
 class DenyAccess
 {
-    public function handle(Request $request, Closure $next): mixed
+    public function handle(Request $request, Closure $next): never
     {
         abort(403);
     }
