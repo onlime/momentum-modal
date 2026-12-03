@@ -196,6 +196,25 @@ class ShowTweet extends Controller
 
 Find the example Vue 3 implementation [here](https://github.com/lepikhinb/momentum-modal-plugin/tree/master/examples).
 
+### Base page authorization
+
+Which page is rendered behind a modal is not only up to the controller. The modal keeps the page it was opened from, which is taken from the `X-Inertia-Modal-Redirect` header if the request has one, and otherwise from the referer of an Inertia visit. Only without either of them does it fall back to the `base` route.
+
+As the client has a say in it, the base request is sent through the middleware of its own route before the page is rendered. A user who may not open a page directly does not get it as a base page either: a middleware that aborts or redirects decides the response of the modal request.
+
+Two limits to keep in mind:
+
+- Only the middleware of the base route is run, not the global middleware of the application, which already ran for the modal request. A global middleware that decides by the request path does not see the path of the base page.
+- The base page is rendered after its middleware has passed, so a middleware decides by what it does before it passes the request on. What it does with the response afterwards has no effect.
+
+The middleware of the base route runs in addition to the middleware of the modal route, so most of it runs twice per modal request: a `throttle` that both routes share counts the request twice, for example. `EncryptCookies` and `StartSession` (and their subclasses) are left out, as they are not safe to repeat within one request: the cookies are decrypted and the session is started by then. To leave out further middleware, extend `NOT_REPEATABLE` in a subclass of `Modal` and return that subclass from the `modal` macro.
+
+While the base page is rendered, the base request is the current request of the application. A service that keeps state of the current request (e.g. a scoped binding built from it) should be reset when the request is swapped:
+
+```php
+$this->app->rebinding('request', fn ($app) => $app->forgetInstance(CurrentContext::class));
+```
+
 ## Advanced Inertia
 
 [<img src="https://advanced-inertia.com/og.png" width="420px" />](https://advanced-inertia.com)
